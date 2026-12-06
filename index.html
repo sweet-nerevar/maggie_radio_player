@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maggie's Wireless</title>
+<style>
+:root { color-scheme: dark; --pale:#f7d9a0; --gold:#e8b774; }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent}
+body{font-family:Georgia,'Times New Roman',serif}
+#viewport{position:relative;width:100%;height:100%;overflow:hidden}
+#radio{position:absolute;top:50%;left:50%;width:1813px;height:868px;transform-origin:center;user-select:none;-webkit-user-select:none;color:var(--pale)}
+#shell{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}
+#display{position:absolute;left:710px;top:333px;width:806px;height:159px;padding:0 20px 8px;text-align:center;overflow:hidden;color:var(--pale);text-shadow:0 1px 3px #000}
+#displayTop{display:flex;justify-content:space-between;align-items:center;height:26px;font:16px/1 Georgia,serif;letter-spacing:3px;color:#d6a76a}
+#song{font:35px/45px Georgia,serif;letter-spacing:1.1px;height:45px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#ffe3a8;text-shadow:0 0 12px #ffc36c33}
+#trackBottom{display:flex;align-items:center;gap:16px;margin:5px 0 3px;height:24px}
+.time{font:18px/1 ui-monospace,Consolas,monospace;color:#d7af77;min-width:50px;font-variant-numeric:tabular-nums}
+#seek{appearance:none;-webkit-appearance:none;flex:1;min-width:0;cursor:ew-resize;background:transparent;margin:0;height:22px;--p:0%}
+#seek::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#f4ca87 var(--p),#705030 var(--p))}
+#seek::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:#f5cf91;margin-top:-5px;box-shadow:0 0 8px #e8ad5a90}
+#seek::-moz-range-track{height:5px;border-radius:3px;background:#705030}
+#seek::-moz-range-progress{height:5px;background:#f4ca87}
+#seek::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#f5cf91;border:0}
+#hints{display:flex;justify-content:space-between;align-items:center;gap:6px;height:28px;margin-top:5px;border-top:1px solid #d9a16428;padding-top:5px}
+.utility{background:transparent;border:0;padding:2px 8px;color:#c59d64;white-space:nowrap;font:15px/20px Georgia,serif;letter-spacing:1px;display:flex;align-items:center;gap:6px;justify-content:center;border-radius:4px}
+.utility svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.utility:hover,.utility.selected,.utility.active{color:#ffe3a8;background:#e3af612a}
+.utility.selected{box-shadow:inset 0 -1px #eebe7b;text-shadow:0 0 7px #ffb84b88}
+#pilot{width:14px;height:14px;border:1px solid #a8763f;border-radius:50%;background:#62401f;padding:0;box-shadow:inset 0 1px 3px #000;margin-right:6px}
+#radio.is-playing #pilot{background:#ffe6af;box-shadow:0 0 15px #ffb54a,inset 0 0 2px #fff}
+#power[aria-pressed="true"]{color:#f9d79a}
+#radio.power-off #song,#radio.power-off #trackBottom,#radio.power-off #pilot{opacity:.28}
+#radio.power-off #displayTop{opacity:.6}
+#radio.power-off #hints .utility:not(#power){opacity:.36}
+.key{position:absolute;top:551px;width:143px;height:143px;border:0;border-radius:50%;background:transparent;padding:0;display:grid;place-items:center}
+#back{left:724px}#play{left:914px}#next{left:1099px}
+.key:hover{background:#ffe2a51a}
+.key:active{background:#28170938;box-shadow:inset 0 3px 10px #1e100c55}
+.key svg{width:50px;height:50px;fill:#4a2b0c;display:none}
+#radio.is-playing #play svg{display:block;width:72px;height:72px;padding:12px;border-radius:50%;background:radial-gradient(circle at 42% 35%,#e5b761,#bd893e);filter:drop-shadow(0 1px 1px #dca94e)}
+.dial{position:absolute;left:1330px;top:533px;width:180px;height:180px;border:0;border-radius:50%;background:transparent;padding:0;cursor:grab;touch-action:none}
+#volumeDial::before{content:'';position:absolute;left:18px;top:19px;width:144px;height:144px;border-radius:50%;background:url('./radio.webp') -1348px -552px / 1813px 868px no-repeat;transform:rotate(calc(var(--rotation,0deg) - 28deg));pointer-events:none}
+.dial:hover{box-shadow:0 0 10px #ffd38850}.dial:active,.dial.dragging{cursor:grabbing}
+#tuneDial{touch-action:none;cursor:ew-resize}
+#playlist{position:absolute;inset:0;background:linear-gradient(135deg,#24170ff8,#291b10f8);padding:0 20px 5px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b98b4d #2c1e12}
+.playlist-heading{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#281a10;color:#e0ad6a;font:17px/25px Georgia,serif;letter-spacing:3px;text-align:left;z-index:1}
+.close-list{background:transparent;border:0;color:#eac287;font-size:22px;line-height:23px}
+.track{width:100%;padding:3px 5px;background:transparent;border:0;border-bottom:1px solid #ca9a4e33;display:flex;align-items:center;gap:12px;color:#e1be88;font:19px/24px Georgia,serif;text-align:left}
+.track:hover,.track.selected{color:#ffe4ac;background:#d8a15320}
+.track-no{font:16px ui-monospace,monospace;color:#b0864d;min-width:32px}
+.track-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.track-indicator{width:22px;text-align:center;font-size:15px}
+#message{position:absolute;inset:auto 10px 2px;background:#25170efa;font:17px/22px Georgia,serif;padding:5px;color:#ffdfa0;z-index:3;border-radius:4px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="viewport">
+<main id="radio" aria-label="Maggie's Wireless — музыкальный проигрыватель">
+<img id="shell" src="./radio.webp" alt="" draggable="false">
+<div id="display" aria-label="Экран радиоприемника">
+  <div id="nowPlaying">
+    <div id="displayTop"><span style="display:flex;align-items:center"><button id="pilot" type="button" aria-label="Воспроизвести или приостановить" title="Воспроизвести / пауза"></button>MAGGIE'S WIRELESS</span><span id="liveBadge">01 / 06</span></div>
+    <div id="song" title="">Трек не выбран</div>
+    <div id="trackBottom"><span class="time" id="currentTime">0:00</span><input id="seek" type="range" min="0" max="100" step=".1" value="0" aria-label="Перемотка песни"><span class="time" id="duration">0:00</span></div>
+    <div id="hints">
+      <button class="utility" id="list" type="button" aria-label="Открыть плейлист" aria-expanded="false" title="Плейлист"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h11"/></svg>LIST</button>
+      <button class="utility" id="shuffle" type="button" aria-label="Случайный порядок" aria-pressed="false" title="Случайный порядок"><svg viewBox="0 0 24 24"><path d="M3 6h3c4 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-3 5-6m3-4c1-2 2-2 4-2h3m-4-4 4 4-4 4"/></svg>SHUFFLE</button>
+      <button class="utility" id="repeat" type="button" aria-label="Повторить текущую песню" aria-pressed="false" title="Повтор песни"><svg viewBox="0 0 24 24"><path d="M5 7h14l-3-3m3 3-3 3M19 17H5l3 3m-3-3 3-3M5 7v5m14 0v5"/></svg>REPEAT</button>
+      <button class="utility" id="mute" type="button" aria-label="Выключить звук" aria-pressed="false" title="Приглушить звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6"/></svg>MUTE</button>
+      <button class="utility" id="tuneDial" type="button" aria-label="Перемотка" title="Перемотка: тяни или прокручивай колесиком">TUNE</button>
+      <button class="utility" id="power" type="button" aria-label="Выключить радио" aria-pressed="true" title="Включить / выключить"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.4 6.2a8 8 0 1 0 11.2 0"/></svg>POWER</button>
+    </div>
+  </div>
+  <div id="playlist" hidden aria-label="Список песен"><div class="playlist-heading">PLAYLIST <button class="close-list" id="closeList" type="button" aria-label="Закрыть плейлист">×</button></div><div id="trackEntries"></div></div>
+  <div id="message" role="status" hidden></div>
+</div>
+<button class="dial" id="volumeDial" type="button" aria-label="Громкость" title="Громкость: тяни или прокручивай колесиком"></button>
+<button class="key" id="back" type="button" aria-label="Предыдущая песня" title="Предыдущая песня"></button>
+<button class="key" id="play" type="button" aria-label="Воспроизвести" title="Воспроизвести"><svg id="playSymbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16l13-8z"/></svg></button>
+<button class="key" id="next" type="button" aria-label="Следующая песня" title="Следующая песня"></button>
+</main>
+</div>
+<audio id="audio" preload="metadata"></audio>
+<script>
+'use strict';
+
+const TRACKS = [
+  { artist: "TAKE ME BACK TO YOU", url: "./1.mp3" },
+  { artist: "I HEARD I HAD", url: "./2.mp3" },
+  { artist: "WHAT'S LEFT IN THE RIVER", url: "./3.mp3" },
+  { artist: "WHERE ALL PATHS ALIGN", url: "./4.mp3" },
+  { artist: "500 MILES", url: "./5.mp3" },
+  { artist: "RESET", url: "./6.mp3" }
+];
+
+const LOOP_PLAYLIST = true;
+const WIDTH = 1813, HEIGHT = 868;
+const $ = id => document.getElementById(id);
+const viewport = $('viewport'), radio = $('radio'), audio = $('audio');
+const song = $('song'), display = $('display'), seek = $('seek');
+const play = $('play'), playSymbol = $('playSymbol'), list = $('list');
+const volumeDial = $('volumeDial'), tuneDial = $('tuneDial');
+const clamp = (v,a,b) => Math.min(b, Math.max(a,v));
+let currentIndex=0, volume=.78, muted=false, powerOn=true;
+let shuffleOn=false, repeatOn=false, playlistOpen=false, loadVersion=0;
+let volumeBeforeMute=.78, statusTimer=null, requestedPlayback=false;
+
+function fit() {
+  const scale = Math.min(viewport.clientWidth/WIDTH, viewport.clientHeight/HEIGHT);
+  radio.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+window.addEventListener('resize',fit);
+if ('ResizeObserver' in window) new ResizeObserver(fit).observe(viewport);
+fit();
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  return Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+}
+function status(msg) {
+  clearTimeout(statusTimer);
+  $('message').textContent=msg;
+  $('message').hidden=!msg;
+  if(msg) statusTimer=setTimeout(()=>{$('message').hidden=true},3200);
+}
+function refreshSeek() {
+  const duration=audio.duration;
+  const progress=Number.isFinite(duration)&&duration>0 ? clamp(audio.currentTime/duration*100,0,100) : 0;
+  seek.value=progress;
+  seek.style.setProperty('--p',progress+'%');
+  $('currentTime').textContent=formatTime(audio.currentTime);
+  $('duration').textContent=formatTime(duration);
+  tuneDial.style.setProperty('--rotation', (-128+progress*2.56)+'deg');
+}
+function setVolume(value) {
+  volume=clamp(value,0,1);
+  if(volume>0) muted=false;
+  audio.volume=volume;
+  audio.muted=muted || volume<=0;
+  $('mute').classList.toggle('selected',audio.muted);
+  $('mute').setAttribute('aria-pressed',String(audio.muted));
+  $('mute').title=audio.muted?'Включить звук':`Приглушить звук (${Math.round(volume*100)}%)`;
+  volumeDial.style.setProperty('--rotation',(-135+volume*270)+'deg');
+  volumeDial.setAttribute('aria-label',`Громкость ${Math.round(volume*100)}%`);
+}
+function setPlaylistOpen(open) {
+  if(open && !powerOn) return;
+  playlistOpen=Boolean(open);
+  $('playlist').hidden=!playlistOpen;
+  $('nowPlaying').hidden=playlistOpen;
+  list.classList.toggle('active',playlistOpen);
+  list.setAttribute('aria-expanded',String(playlistOpen));
+  list.setAttribute('aria-label',playlistOpen?'Закрыть плейлист':'Открыть плейлист');
+  status('');
+}
+function renderList() {
+  const holder=$('trackEntries');holder.replaceChildren();
+  TRACKS.forEach((track,i)=>{
+    const button=document.createElement('button');
+    button.type='button';button.className='track';button.title=track.artist;
+    const no=document.createElement('span'),name=document.createElement('span'),symbol=document.createElement('span');
+    no.className='track-no';no.textContent=String(i+1).padStart(2,'0');
+    name.className='track-name';name.textContent=track.artist;
+    symbol.className='track-indicator';
+    button.append(no,name,symbol);
+    button.addEventListener('click',()=>{loadTrack(i,true);setPlaylistOpen(false)});
+    holder.appendChild(button);
+  });
+  syncList();
+}
+function syncList() {
+  [...$('trackEntries').children].forEach((btn,i)=>{
+    const active=i===currentIndex;
+    btn.classList.toggle('selected',active);
+    btn.querySelector('.track-indicator').textContent=active?(audio.paused?'◆':'▶'):'';
+    btn.setAttribute('aria-current',active?'true':'false');
+  });
+}
+function setPower(on) {
+  powerOn=Boolean(on);
+  radio.classList.toggle('power-off',!powerOn);
+  $('power').setAttribute('aria-pressed',String(powerOn));
+  $('power').setAttribute('aria-label',powerOn?'Выключить радио':'Включить радио');
+  $('power').title=powerOn?'Выключить':'Включить';
+  if(!powerOn) { audio.pause(); setPlaylistOpen(false); }
+  syncPlay();
+}
+function syncPlay() {
+  const playing=powerOn&&!audio.paused;
+  radio.classList.toggle('is-playing',playing);
+  playSymbol.innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M8 4v16l13-8z"/>';
+  play.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
+  play.title=playing?'Пауза':'Воспроизвести';
+  play.classList.toggle('active',playing);
+  syncList();
+}
+/* In an embedded tldraw iframe, media must play directly through the HTMLAudioElement.
+   A Web Audio MediaElementSource can be suspended by iframe restrictions and silence
+   the element even though its playback position continues to advance. */
+async function playAudio(version=loadVersion) {
+  requestedPlayback=true;
+  if(!powerOn) {status('Сначала включи радио');return;}
+  if(!TRACKS.length) {status('Добавь песни в TRACKS');return;}
+  // Do not await anything before play(): this must run in the same click gesture
+  // to satisfy embedded iframe autoplay policies.
+  try { await audio.play(); if(version===loadVersion)status(''); }
+  catch(e) {
+    if(version!==loadVersion || e.name==='AbortError')return;
+    status(e.name==='NotAllowedError'?'Нажми ▶ внутри радио после открытия в tldraw':'Проверь ссылку на аудиофайл');
+    syncPlay();
+  }
+}
+function loadTrack(index,autoplay=false) {
+  if(!TRACKS.length)return;
+  const version=++loadVersion;
+  requestedPlayback=false;
+  currentIndex=clamp(index,0,TRACKS.length-1);
+  audio.pause();
+  audio.src=TRACKS[currentIndex].url;
+  song.textContent=TRACKS[currentIndex].artist;
+  song.title=TRACKS[currentIndex].artist;
+  $('liveBadge').textContent=String(currentIndex+1).padStart(2,'0')+' / '+String(TRACKS.length).padStart(2,'0');
+  refreshSeek();syncPlay();status('');
+  audio.load();
+  if(autoplay) playAudio(version);
+}
+function pickRandomIndex() {
+  if(TRACKS.length<2)return currentIndex;
+  let n;do {n=Math.floor(Math.random()*TRACKS.length)}while(n===currentIndex);
+  return n;
+}
+function nextTrack(auto=true) {
+  if(!TRACKS.length || !powerOn)return;
+  if(shuffleOn)loadTrack(pickRandomIndex(),auto);
+  else if(currentIndex<TRACKS.length-1)loadTrack(currentIndex+1,auto);
+  else if(LOOP_PLAYLIST)loadTrack(0,auto);
+}
+function previousTrack() {
+  if(!TRACKS.length || !powerOn)return;
+  if(audio.currentTime>3) {audio.currentTime=0;refreshSeek();return;}
+  if(shuffleOn) loadTrack(pickRandomIndex(),true);
+  else if(currentIndex>0) loadTrack(currentIndex-1,true);
+  else if(LOOP_PLAYLIST) loadTrack(TRACKS.length-1,true);
+  else {audio.currentTime=0;refreshSeek();}
+}
+function togglePlay() {
+  if(!powerOn) {status('Сначала включи радио');return;}
+  if(audio.paused)playAudio();else audio.pause();
+}
+function setSeekPercent(v) {
+  if(!powerOn)return;
+  if(Number.isFinite(audio.duration)&&audio.duration>0) {
+    audio.currentTime=clamp(v,0,100)/100*audio.duration;
+    refreshSeek();
+  }
+}
+function moveSeek(seconds) {
+  if(!powerOn)return;
+  if(Number.isFinite(audio.duration)&&audio.duration>0)
+    {audio.currentTime=clamp(audio.currentTime+seconds,0,audio.duration);refreshSeek();}
+}
+/* Both real-world brass dials respond to dragging and mousewheel. */
+function wireDial(element,kind) {
+  let drag=null;
+  element.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || !powerOn)return;
+    drag={x:e.clientX,y:e.clientY,vol:volume,time:audio.currentTime};
+    element.setPointerCapture(e.pointerId);
+    element.classList.add('dragging');
+    e.preventDefault();
+  });
+  element.addEventListener('pointermove',e=>{
+    if(!drag || !powerOn)return;
+    const dx=e.clientX-drag.x,dy=drag.y-e.clientY;
+    const cssScale=radio.getBoundingClientRect().width/WIDTH;
+    const movement=(dx+dy)*.008/Math.max(cssScale,.1);
+    if(kind==='volume')setVolume(drag.vol+movement);
+    else if(Number.isFinite(audio.duration)&&audio.duration>0) {
+      audio.currentTime=clamp(drag.time+movement*audio.duration/2,0,audio.duration);
+      refreshSeek();
+    }
+  });
+  function clear(){drag=null;element.classList.remove('dragging');}
+  element.addEventListener('pointerup',clear);
+  element.addEventListener('pointercancel',clear);
+  element.addEventListener('lostpointercapture',clear);
+  element.addEventListener('wheel',e=>{
+    if(!powerOn)return;e.preventDefault();
+    if(kind==='volume')setVolume(volume+(e.deltaY<0?.04:-.04));
+    else moveSeek(e.deltaY<0?5:-5);
+  },{passive:false});
+  element.addEventListener('keydown',e=>{
+    if(!powerOn)return;
+    if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)) {
+      e.preventDefault();const dir=(e.key==='ArrowUp'||e.key==='ArrowRight')?1:-1;
+      if(kind==='volume')setVolume(volume+dir*.05);else moveSeek(dir*5);
+    }
+  });
+}
+wireDial(volumeDial,'volume'); wireDial(tuneDial,'seek');
+
+$('power').addEventListener('click',()=>setPower(!powerOn));
+$('pilot').addEventListener('click',togglePlay);
+play.addEventListener('click',togglePlay);
+$('back').addEventListener('click',previousTrack);
+$('next').addEventListener('click',()=>nextTrack(true));
+list.addEventListener('click',()=>setPlaylistOpen(!playlistOpen));
+$('mute').addEventListener('click',()=>{
+  if(!powerOn)return;
+  if(!muted && volume>0) volumeBeforeMute=volume;
+  muted=!muted;
+  if(!muted&&volume===0)setVolume(volumeBeforeMute||.7);
+  else setVolume(muted?0:volumeBeforeMute);
+});
+$('shuffle').addEventListener('click',()=>{
+  shuffleOn=!shuffleOn;$('shuffle').classList.toggle('selected',shuffleOn);
+  $('shuffle').setAttribute('aria-pressed',String(shuffleOn));
+  $('shuffle').title=shuffleOn?'Случайный порядок включен':'Случайный порядок';
+});
+$('repeat').addEventListener('click',()=>{
+  repeatOn=!repeatOn;$('repeat').classList.toggle('selected',repeatOn);
+  $('repeat').setAttribute('aria-pressed',String(repeatOn));
+  $('repeat').title=repeatOn?'Повтор песни включен':'Повтор песни';
+});
+seek.addEventListener('input',()=>setSeekPercent(Number(seek.value)));
+audio.addEventListener('timeupdate',refreshSeek);
+audio.addEventListener('durationchange',refreshSeek);
+audio.addEventListener('play',syncPlay);
+audio.addEventListener('pause',syncPlay);
+audio.addEventListener('ended',()=>{
+  if(repeatOn) {audio.currentTime=0;playAudio();}
+  else nextTrack(true);
+});
+audio.addEventListener('error',()=>{ if(requestedPlayback) status('Файл не найден — добавь MP3 рядом с HTML'); });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&playlistOpen)setPlaylistOpen(false);
+  if(e.code==='Space'&&e.target===document.body){e.preventDefault();togglePlay();}
+});
+renderList();
+setVolume(volume);
+if(TRACKS.length)loadTrack(0,false);
+else {song.textContent='Добавь песни в TRACKS';$('liveBadge').textContent='00 / 00';}
+setPower(true);syncPlay();
+
+$('closeList').addEventListener('click',()=>setPlaylistOpen(false));
+</script>
+</body>
+</html>
